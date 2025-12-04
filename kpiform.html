@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>KPI 만들기 설계서</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color-scheme: light;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      background: #f5f5f7;
+      color: #222;
+    }
+    .page {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 16px 40px;
+      box-sizing: border-box;
+    }
+    h1 {
+      font-size: 24px;
+      margin-bottom: 4px;
+    }
+    .subtitle {
+      font-size: 13px;
+      color: #666;
+      margin-bottom: 24px;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 2fr 1.3fr;
+      gap: 16px;
+    }
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+      margin-bottom: 12px;
+      box-sizing: border-box;
+    }
+    .card-header {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .card-title {
+      font-weight: 600;
+      font-size: 15px;
+    }
+    .badge-required {
+      font-size: 11px;
+      color: #b91c1c;
+      background: #fee2e2;
+      border-radius: 999px;
+      padding: 2px 7px;
+    }
+    .badge-optional {
+      font-size: 11px;
+      color: #4b5563;
+      background: #e5e7eb;
+      border-radius: 999px;
+      padding: 2px 7px;
+    }
+    .section-body {
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .field-group {
+      margin-bottom: 10px;
+    }
+    .field-label {
+      font-weight: 500;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .chip {
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+    }
+    .kpi-definition-item {
+      font-size: 12px;
+      margin-bottom: 4px;
+      padding: 4px 6px;
+      border-radius: 4px;
+      background: #f9fafb;
+    }
+    .inline-note {
+      font-size: 11px;
+      color: #6b7280;
+      margin-bottom: 6px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    select,
+    textarea {
+      width: 100%;
+      box-sizing: border-box;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      padding: 6px 8px;
+      font-size: 13px;
+      outline: none;
+      background: #fff;
+      font-family: inherit;
+    }
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    input[type="date"]:focus,
+    select:focus,
+    textarea:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 1px #bfdbfe;
+    }
+    .radio-group,
+    .checkbox-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      font-size: 13px;
+    }
+    .checkbox-group label,
+    .radio-group label {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .footer-note {
+      font-size: 11px;
+      color: #6b7280;
+      margin-top: 8px;
+    }
+    .summary-card {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    .summary-body {
+      font-size: 12px;
+    }
+    .summary-box {
+      border-radius: 8px;
+      background: #f3f4f6;
+      padding: 8px;
+      margin-top: 8px;
+      max-height: 520px;
+      overflow: auto;
+      white-space: pre-wrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 11px;
+    }
+    .summary-empty {
+      color: #9ca3af;
+      font-size: 12px;
+    }
+    .summary-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    button {
+      border-radius: 999px;
+      border: none;
+      font-size: 13px;
+      padding: 7px 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn-primary {
+      background: #2563eb;
+      color: white;
+    }
+    .btn-primary:hover {
+      background: #1d4ed8;
+    }
+    .btn-outline {
+      background: white;
+      color: #374151;
+      border: 1px solid #d1d5db;
+    }
+    .btn-outline:hover {
+      background: #f3f4f6;
+    }
+    .pill-muted {
+      font-size: 11px;
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: #f3f4f6;
+      color: #6b7280;
+    }
+    .help-text {
+      font-size: 11px;
+      color: #6b7280;
+      margin-top: 4px;
+    }
+    .divider {
+      border-top: 1px dashed #e5e7eb;
+      margin: 10px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <h1>KPI 만들기</h1>
+    <div class="subtitle">
+      고객사와 함께 KPI를 설계하고 합의하기 위한 워크시트 (★ 표시는 필수 항목)
+    </div>
+
+    <div class="layout">
+      <!-- 왼쪽: 입력 폼 -->
+      <div>
+        <form id="kpi-form">
+          <!-- [1] 상위 KPI 선택 -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">[1] 상위 KPI 선택</div>
+              <span class="badge-required">필수</span>
+            </div>
+            <div class="section-body">
+              <div class="inline-note">
+                비즈니스 레벨의 최상위 목표를 선택해 주세요. (복수 선택 가능)
+              </div>
+              <div class="checkbox-group" id="top-kpi-group">
+                <label><input type="checkbox" name="topKpi" value="매출 증대" /> 매출 증대</label>
+                <label><input type="checkbox" name="topKpi" value="고객 유입 증가" /> 고객 유입 증가</label>
+                <label><input type="checkbox" name="topKpi" value="구매 전환 향상" /> 구매 전환 향상</label>
+                <label><input type="checkbox" name="topKpi" value="기타" /> 기타(직접 입력)</label>
+              </div>
+              <div class="field-group" style="margin-top:8px;">
+                <input type="text" id="top-kpi-custom" placeholder="예: 신규 회원 수 증가" />
+                <div class="help-text">‘기타’ 선택 시 자유롭게 작성해 주세요.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- [2] KPI 선택 및 정의 -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">[2] KPI 선택 및 정의</div>
+              <span class="badge-required">필수</span>
+            </div>
+            <div class="section-body">
+              <div class="inline-note">
+                여러 KPI를 동시에 선택할 수 있습니다. 선택된 KPI의 정의는 자동으로 아래에 표시됩니다.
+              </div>
+              <div class="field-group">
+                <div class="field-label">KPI 선택</div>
+                <div class="checkbox-group" id="detail-kpi-group">
+                  <label><input type="checkbox" name="detailKpi" value="방문객 수" /> 방문객 수</label>
+                  <label><input type="checkbox" name="detailKpi" value="평균 체류시간" /> 평균 체류시간</label>
+                  <label><input type="checkbox" name="detailKpi" value="구매 전환율" /> 구매 전환율</label>
+                  <label><input type="checkbox" name="detailKpi" value="기타" /> 기타(직접 입력)</label>
+                </div>
+                <div class="field-group" style="margin-top:8px;">
+                  <input type="text" id="detail-kpi-custom" placeholder="예: 재방문율" />
+                  <div class="help-text">‘기타’ 선택 시 자유롭게 작성해 주세요.</div>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <div class="field-label">선택된 KPI</div>
+                <div id="selected-kpi-chips" class="chips">
+                  <span class="pill-muted">아직 선택된 KPI가 없습니다.</span>
+                </div>
+              </div>
+
+              <div class="divider"></div>
+
+              <div class="field-group">
+                <div class="field-label">KPI 정의 (자동 생성 + 수정 가능)</div>
+                <div id="kpi-definitions">
+                  <div class="inline-note">
+                    KPI를 선택하면 기본 정의가 아래에 자동으로 채워집니다. 고객사 상황에 맞게 수정해 주세요.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- [3] KPI 상세 설정 -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">[3] KPI 상세 설정</div>
+              <span class="badge-required">필수</span>
+            </div>
+            <div class="section-body">
+              <div class="field-group">
+                <div class="field-label">집계 방식 (복수 선택 가능)</div>
+                <div class="inline-note">
+                  KPI 값을 어떤 방식으로 집계할지 선택해 주세요.
+                </div>
+                <div class="checkbox-group" id="aggregation-group">
+                  <label><input type="checkbox" name="aggregation" value="합계" /> 합계</label>
+                  <label><input type="checkbox" name="aggregation" value="평균" /> 평균</label>
+                  <label><input type="checkbox" name="aggregation" value="최대값" /> 최대값</label>
+                  <label><input type="checkbox" name="aggregation" value="최소값" /> 최소값</label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- [4] 기간 설정 -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">[4] 기간 설정</div>
+              <span class="badge-required">필수</span>
+            </div>
+            <div class="section-body">
+              <div class="field-group">
+                <div class="field-label">절대 기간</div>
+                <div class="grid-2">
+                  <div>
+                    <span style="font-size:12px;">시작일</span>
+                    <input type="date" name="startDate" />
+                  </div>
+                  <div>
+                    <span style="font-size:12px;">종료일</span>
+                    <input type="date" name="endDate" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="divider"></div>
+
+              <div class="field-group">
+                <div class="field-label">상대 기간</div>
+                <div class="radio-group">
+                  <label><input type="radio" name="relativePeriod" value="이번달" checked /> 이번달</label>
+                  <label><input type="radio" name="relativePeriod" value="전월" /> 전월</label>
+                  <label><input type="radio" name="relativePeriod" value="전년동기" /> 전년동기</label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- [5] 고객사 / 담당 조직 / 담당자 -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">[5] 고객사 / 담당 조직 / 담당자</div>
+              <span class="badge-required">필수</span>
+            </div>
+            <div class="section-body">
+              <div class="grid-2">
+                <div class="field-group">
+                  <div class="field-label">고객사명</div>
+                  <input type="text" name="clientName" placeholder="예: ABC 리테일" />
+                </div>
+                <div class="field-group">
+                  <div class="field-label">조직</div>
+                  <input type="text" name="org" placeholder="예: 영업본부" />
+                </div>
+              </div>
+              <div class="field-group">
+                <div class="field-label">담당자</div>
+                <input type="text" name="owner" placeholder="예: 김영업 매니저" />
+              </div>
+              <div class="help-text">
+                고객사명, 조직, 담당자는 응답 식별을 위해 사용됩니다.
+              </div>
+            </div>
+          </div>
+
+          <!-- [6] 궁금한 사항 / 분석 요청 사항 -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">[6] 궁금한 사항 / 분석 요청 사항</div>
+              <span class="badge-optional">선택</span>
+            </div>
+            <div class="section-body">
+              <div class="inline-note">
+                리포트에서 특히 보고 싶은 내용, 가설, 궁금한 점, 분석 요청 사항 등을 자유롭게 적어 주세요.
+                (예: "20대 여성/야간 시간대만 따로 보고 싶습니다.")
+              </div>
+              <div class="field-group">
+                <textarea name="analysisRequest" rows="4" placeholder="예: 특정 매장/고객군/시간대에 대한 추가 분석 요청 사항을 적어 주세요."></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- 저장 버튼 -->
+          <div class="card">
+            <div class="section-body">
+              <div class="btn-row">
+                <button type="submit" class="btn-primary">
+                  저장 &amp; 요약 생성
+                </button>
+                <button type="button" id="reset-btn" class="btn-outline">
+                  초기화
+                </button>
+              </div>
+              <div class="footer-note">
+                ★ 표시된 항목은 필수 입력입니다. 고객사와 논의하며 함께 채워 넣어 주세요.
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- 오른쪽: 요약 & 복사/내보내기 -->
+      <div>
+        <div class="card summary-card">
+          <div class="summary-header-row">
+            <div>
+              <div class="card-title">요약 결과 / 회의 메모</div>
+              <div class="inline-note">
+                저장 버튼을 누르면 현재 설정이 요약되어 표시됩니다.
+              </div>
+            </div>
+            <span class="pill-muted">고객사 검토용</span>
+          </div>
+          <div class="summary-body">
+            <div id="summary-empty" class="summary-empty" style="margin-top:8px;">
+              아직 생성된 요약이 없습니다. 왼쪽 폼을 채운 후 "저장 &amp; 요약 생성" 버튼을 눌러 주세요.
+            </div>
+            <div id="summary-box" class="summary-box" style="display:none;"></div>
+
+            <div class="btn-row">
+              <button type="button" id="copy-btn" class="btn-outline">
+                복사하기
+              </button>
+              <button type="button" id="download-btn" class="btn-outline">
+                JSON 파일로 저장
+              </button>
+            </div>
+
+            <div class="help-text">
+              - 복사하기: 노션 / PPT / 이메일 등에 붙여 넣기<br />
+              - JSON 파일: 여러 고객사의 설정을 데이터 형태로 모아서 분석할 때 사용
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 기본 KPI 정의 (요청하신 세 가지 + 커스텀 가능)
+    const defaultKpiDefinitions = {
+      "방문객 수": "특정 기간 동안 매장에 유입된 총 방문객 수 (유니크 person_seq 기준).",
+      "평균 체류시간": "방문객 1인당 평균 체류 시간.",
+      "구매 전환율": "해당 존(또는 매장) 방문 대비 구매를 완료한 비율.",
+    };
+
+    function getCheckedValues(name) {
+      return Array.from(document.querySelectorAll('input[name="' + name + '"]:checked'))
+        .map((el) => el.value);
+    }
+
+    function updateSelectedKpiView() {
+      const selected = getCheckedValues("detailKpi");
+      const custom = document.getElementById("detail-kpi-custom").value.trim();
+      const chipsArea = document.getElementById("selected-kpi-chips");
+
+      let all = selected.slice();
+      if (selected.includes("기타") && custom) {
+        all = all.filter((x) => x !== "기타");
+        all.push(custom);
+      } else {
+        all = all.filter((x) => x !== "기타");
+      }
+
+      chipsArea.innerHTML = "";
+      if (all.length === 0) {
+        const span = document.createElement("span");
+        span.className = "pill-muted";
+        span.textContent = "아직 선택된 KPI가 없습니다.";
+        chipsArea.appendChild(span);
+        return;
+      }
+
+      all.forEach((kpi) => {
+        const chip = document.createElement("span");
+        chip.className = "chip";
+        chip.textContent = kpi;
+        chipsArea.appendChild(chip);
+      });
+
+      updateKpiDefinitions(all);
+    }
+
+    function updateKpiDefinitions(kpiList) {
+      const container = document.getElementById("kpi-definitions");
+      container.innerHTML = "";
+
+      if (!kpiList || kpiList.length === 0) {
+        const note = document.createElement("div");
+        note.className = "inline-note";
+        note.textContent =
+          "KPI를 선택하면 기본 정의가 아래에 자동으로 채워집니다. 고객사 상황에 맞게 수정해 주세요.";
+        container.appendChild(note);
+        return;
+      }
+
+      const note = document.createElement("div");
+      note.className = "inline-note";
+      note.textContent =
+        "아래 정의는 기본 예시입니다. 고객사에 맞게 수정해 주세요.";
+      container.appendChild(note);
+
+      kpiList.forEach((kpi) => {
+        const div = document.createElement("div");
+        div.className = "kpi-definition-item";
+
+        const label = document.createElement("div");
+        label.style.fontWeight = "600";
+        label.style.fontSize = "12px";
+        label.textContent = "▢ " + kpi;
+        div.appendChild(label);
+
+        const textarea = document.createElement("textarea");
+        textarea.rows = 2;
+        textarea.name = "kpiDefinition__" + kpi;
+        textarea.value =
+          defaultKpiDefinitions[kpi] ||
+          (kpi === "기타"
+            ? ""
+            : kpi + "에 대한 정의를 입력해 주세요.");
+
+        div.appendChild(textarea);
+        container.appendChild(div);
+      });
+    }
+
+    function gatherFormData() {
+      const form = document.getElementById("kpi-form");
+      const data = {};
+
+      // [1] 상위 KPI
+      data.topKpi = getCheckedValues("topKpi").filter((v) => v !== "기타");
+      data.topKpiCustom = document.getElementById("top-kpi-custom").value.trim();
+
+      // [2] KPI 선택
+      let detail = getCheckedValues("detailKpi").filter((v) => v !== "기타");
+      const customDetail = document.getElementById("detail-kpi-custom").value.trim();
+      if (customDetail) {
+        detail.push(customDetail);
+      }
+      data.detailKpi = detail;
+      data.detailKpiCustom = customDetail;
+
+      data.kpiDefinitions = {};
+      detail.forEach((kpi) => {
+        const el = form.querySelector('textarea[name="kpiDefinition__' + kpi + '"]');
+        if (el) {
+          data.kpiDefinitions[kpi] = el.value.trim();
+        }
+      });
+
+      // [3] 집계 방식
+      data.aggregation = getCheckedValues("aggregation").join(", ");
+
+      // [4] 기간
+      data.startDate = form.elements["startDate"].value;
+      data.endDate = form.elements["endDate"].value;
+      data.relativePeriod = form.elements["relativePeriod"].value;
+
+      // [5] 고객사/조직/담당자
+      data.clientName = form.elements["clientName"]?.value.trim() || "";
+      data.org = form.elements["org"].value.trim();
+      data.owner = form.elements["owner"].value.trim();
+
+      // [6] 분석 요청 사항
+      data.analysisRequest = form.elements["analysisRequest"].value.trim();
+
+      return data;
+    }
+
+    function buildSummaryText(formDataObj) {
+      const lines = [];
+      lines.push("📌 KPI 설정 요약");
+      lines.push("");
+
+      lines.push("■ 고객사 / 담당 정보");
+      lines.push(" - 고객사명: " + (formDataObj.clientName || "(미입력)"));
+      lines.push(" - 조직: " + (formDataObj.org || "(미입력)"));
+      lines.push(" - 담당자: " + (formDataObj.owner || "(미입력)"));
+      lines.push("");
+
+      lines.push("[1] 상위 KPI");
+      lines.push(" - 선택: " + (formDataObj.topKpi.join(", ") || "(미입력)"));
+      if (formDataObj.topKpiCustom) {
+        lines.push(" - 기타(직접 입력): " + formDataObj.topKpiCustom);
+      }
+      lines.push("");
+
+      lines.push("[2] KPI 선택 및 정의");
+      lines.push(" - 선택된 KPI: " + (formDataObj.detailKpi.join(", ") || "(없음)"));
+      if (formDataObj.detailKpiCustom) {
+        lines.push(" - 기타 KPI: " + formDataObj.detailKpiCustom);
+      }
+      if (Object.keys(formDataObj.kpiDefinitions).length > 0) {
+        lines.push(" - KPI 정의");
+        Object.entries(formDataObj.kpiDefinitions).forEach(([k, v]) => {
+          lines.push("    • " + k + ": " + (v || "(정의 미입력)"));
+        });
+      }
+      lines.push("");
+
+      lines.push("[3] KPI 상세 설정");
+      lines.push(" - 집계 방식: " + (formDataObj.aggregation || "(미입력)"));
+      lines.push("");
+
+      lines.push("[4] 기간 설정");
+      lines.push(
+        " - 절대 기간: " +
+          (formDataObj.startDate || "미지정") +
+          " ~ " +
+          (formDataObj.endDate || "미지정")
+      );
+      lines.push(" - 상대 기간 기준: " + (formDataObj.relativePeriod || "이번달"));
+      lines.push("");
+
+      lines.push("[6] 궁금한 사항 / 분석 요청 사항");
+      lines.push(
+        " - 내용: " +
+          (formDataObj.analysisRequest
+            ? formDataObj.analysisRequest
+            : "(입력 없음)")
+      );
+
+      return lines.join("\n");
+    }
+
+    function downloadJSON(dataObj) {
+      const blob = new Blob([JSON.stringify(dataObj, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      a.href = url;
+      a.download = "kpi-config-" + yyyy + mm + dd + ".json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const detailGroup = document.getElementById("detail-kpi-group");
+      const detailCustom = document.getElementById("detail-kpi-custom");
+      const topCustom = document.getElementById("top-kpi-custom");
+
+      detailGroup.addEventListener("change", updateSelectedKpiView);
+      detailCustom.addEventListener("input", updateSelectedKpiView);
+
+      const form = document.getElementById("kpi-form");
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+
+        const topKpiChecked = getCheckedValues("topKpi");
+        const detailKpiChecked = getCheckedValues("detailKpi");
+        const clientNameInput = form.elements["clientName"]?.value.trim() || "";
+
+        if (!clientNameInput) {
+          alert("[5] 고객사명을 입력해 주세요.");
+          return;
+        }
+        if (topKpiChecked.length === 0 && !topCustom.value.trim()) {
+          alert("[1] 상위 KPI를 최소 1개 이상 선택하거나 입력해 주세요.");
+          return;
+        }
+        if (detailKpiChecked.length === 0 && !detailCustom.value.trim()) {
+          alert("[2] KPI를 최소 1개 이상 선택하거나 입력해 주세요.");
+          return;
+        }
+
+        const data = gatherFormData();
+        const summaryText = buildSummaryText(data);
+
+        try {
+          fetch("https://script.google.com/macros/s/AKfycbw8tRJnp7fyElUQpvsqArQYuCQ3ZUBnpRHUxqqTEs_IamFlE33tcBSREdpx-e1lsg1Qhg/exec", {
+            method: "POST",
+            mode: "no-cors",
+            body: JSON.stringify({
+              ...data,
+              client: data.clientName,
+              raw_text_summary: summaryText,
+              _clientMeta: {
+                userAgent: navigator.userAgent,
+                submittedAt: new Date().toISOString(),
+              },
+            }),
+          });
+        } catch (err) {
+          console.warn("서버 전송 중 오류:", err);
+        }
+
+        const summaryBox = document.getElementById("summary-box");
+        const summaryEmpty = document.getElementById("summary-empty");
+        summaryEmpty.style.display = "none";
+        summaryBox.style.display = "block";
+        summaryBox.textContent = summaryText;
+
+        try {
+          localStorage.setItem("kpiConfigLatest", JSON.stringify(data));
+        } catch (err) {
+          console.warn("localStorage 저장 실패:", err);
+        }
+
+        alert("요약이 생성되었습니다. 오른쪽 패널을 확인해 주세요.");
+      });
+
+      document.getElementById("copy-btn").addEventListener("click", async () => {
+        const summaryBox = document.getElementById("summary-box");
+        if (summaryBox.style.display === "none") {
+          alert("먼저 '저장 & 요약 생성' 버튼을 눌러 요약을 생성해 주세요.");
+          return;
+        }
+        const text = summaryBox.textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          alert("요약 내용을 클립보드에 복사했습니다.");
+        } catch (err) {
+          alert("복사 기능을 사용할 수 없습니다. 텍스트를 직접 드래그하여 복사해 주세요.");
+        }
+      });
+
+      document.getElementById("download-btn").addEventListener("click", () => {
+        const summaryBox = document.getElementById("summary-box");
+        if (summaryBox.style.display === "none") {
+          alert("먼저 '저장 & 요약 생성' 버튼을 눌러 요약을 생성해 주세요.");
+          return;
+        }
+        const data = gatherFormData();
+        downloadJSON(data);
+      });
+
+      document.getElementById("reset-btn").addEventListener("click", () => {
+        if (!confirm("모든 입력 내용을 초기화하시겠습니까?")) return;
+        form.reset();
+        document.getElementById("detail-kpi-custom").value = "";
+        document.getElementById("top-kpi-custom").value = "";
+        updateSelectedKpiView();
+        document.getElementById("kpi-definitions").innerHTML =
+          '<div class="inline-note">KPI를 선택하면 기본 정의가 아래에 자동으로 채워집니다. 고객사 상황에 맞게 수정해 주세요.</div>';
+        const summaryBox = document.getElementById("summary-box");
+        const summaryEmpty = document.getElementById("summary-empty");
+        summaryBox.style.display = "none";
+        summaryBox.textContent = "";
+        summaryEmpty.style.display = "block";
+      });
+    });
+  </script>
+</body>
+</html>
